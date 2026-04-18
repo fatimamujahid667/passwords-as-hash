@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Secure Authentication System</title>
+
+<style>
+body{
+    margin:0;
+    font-family: system-ui;
+    background: linear-gradient(135deg,#fbc2eb,#a6c1ee,#c2ffd8);
+}
+
+.container{
+    max-width:450px;
+    margin:50px auto;
+}
+
+.card{
+    background: rgba(255,255,255,0.55);
+    padding:22px;
+    border-radius:16px;
+    backdrop-filter: blur(12px);
+    box-shadow:0 10px 25px rgba(0,0,0,0.08);
+}
+
+h2{
+    text-align:center;
+    color:#374151;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    margin:8px 0;
+    border-radius:10px;
+    border:1px solid #ddd;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#d1fae5;
+    color:#065f46;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.link{
+    text-align:center;
+    font-size:13px;
+    margin-top:10px;
+    color:#6b7280;
+}
+
+.link span{
+    color:#10b981;
+    cursor:pointer;
+    font-weight:600;
+}
+
+.hidden{display:none;}
+
+.rules{
+    font-size:12px;
+    color:#374151;
+}
+
+.ok{color:#16a34a;}
+.bad{color:#ef4444;}
+
+.bar{
+    width:100%;
+    height:10px;
+    background:#e5e7eb;
+    border-radius:10px;
+    margin-top:8px;
+    overflow:hidden;
+}
+
+.fill{
+    height:100%;
+    width:0%;
+    transition:0.3s;
+}
+
+.weak{background:#f87171;}
+.medium{background:#fbbf24;}
+.strong{background:#34d399;}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+    font-size:11px;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:6px;
+}
+
+th{
+    background:#d1fae5;
+    color:#065f46;
+}
+
+.footer{
+    text-align:center;
+    font-size:11px;
+    margin-top:10px;
+    color:#6b7280;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- REGISTER -->
+<div id="register" class="card">
+<h2>Register</h2>
+
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password" oninput="checkStrength()">
+
+<div class="rules">
+• At least 8 characters<br>
+• One uppercase, lowercase, number
+</div>
+
+<div class="bar">
+<div id="fill" class="fill"></div>
+</div>
+
+<button onclick="register()">Register</button>
+
+<p class="link">
+Already registered?
+<span onclick="show('login')">Login here</span>
+</p>
+
+<div class="footer">Project by Fatima Mujahid</div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="card hidden">
+<h2>Login</h2>
+
+<input id="luser" placeholder="Username">
+<input id="lpass" type="password" placeholder="Password">
+
+<button onclick="login()">Login</button>
+
+<p class="link">
+Not registered yet?
+<span onclick="show('register')">Register here</span>
+</p>
+
+<div class="footer">Project by Fatima Mujahid</div>
+</div>
+
+<!-- ADMIN PASSWORD GATE -->
+<div id="adminGate" class="card hidden">
+<h2>Admin Access</h2>
+
+<input id="adminPass" type="password" placeholder="Enter Admin Password">
+<button onclick="checkAdmin()">Enter</button>
+
+<div class="footer">Project by Fatima Mujahid</div>
+</div>
+
+<!-- DATABASE -->
+<div id="admin" class="card hidden">
+<h2>Database Panel</h2>
+
+<table>
+<thead>
+<tr>
+<th>User</th>
+<th>Password</th>
+<th>Weak Hash</th>
+<th>Strong Hash</th>
+<th>Time</th>
+</tr>
+</thead>
+
+<tbody id="db"></tbody>
+</table>
+
+<button onclick="logout()">Logout</button>
+
+<div class="footer">Project by Fatima Mujahid</div>
+</div>
+
+</div>
+
+<script>
+
+let users = [];
+
+const ADMIN_PASS = "admin123";
+
+/* HASH */
+function weakHash(p){
+let h=0;
+for(let i=0;i<p.length;i++){
+h=(h<<5)-h+p.charCodeAt(i);
+h|=0;
+}
+return "W_"+Math.abs(h);
+}
+
+function strongHash(p){
+let h=0;
+for(let i=0;i<p.length;i++){
+h=(h*31)+p.charCodeAt(i);
+}
+return "S_"+Math.abs(h).toString(16);
+}
+
+/* RULES + STRENGTH */
+function checkStrength(){
+let p=pass.value;
+let fill=document.getElementById("fill");
+
+setRule(p.length>=8,"r1");
+setRule(/[A-Z]/.test(p),"r2");
+setRule(/[a-z]/.test(p),"r3");
+setRule(/[0-9]/.test(p),"r4");
+
+let score=0;
+if(p.length>=8) score++;
+if(/[A-Z]/.test(p)) score++;
+if(/[a-z]/.test(p)) score++;
+if(/[0-9]/.test(p)) score++;
+
+if(score<=1){
+fill.style.width="30%";
+fill.className="fill weak";
+}
+else if(score==2 || score==3){
+fill.style.width="65%";
+fill.className="fill medium";
+}
+else{
+fill.style.width="100%";
+fill.className="fill strong";
+}
+}
+
+function setRule(ok,id){
+let el=document.getElementById(id);
+if(el) el.className = ok ? "ok" : "bad";
+}
+
+/* REGISTER */
+function register(){
+users.push({
+user:user.value,
+pass:pass.value,
+weak:weakHash(pass.value),
+strong:strongHash(pass.value),
+time:new Date().toLocaleString()
+});
+
+clearInputs();
+show("login");
+}
+
+/* LOGIN */
+function login(){
+let ok=users.find(x=>x.user===luser.value && x.pass===lpass.value);
+
+if(ok){
+show("adminGate");
+clearInputs();
+}else{
+alert("Wrong credentials");
+}
+}
+
+/* ADMIN CHECK */
+function checkAdmin(){
+if(adminPass.value==="admin123"){
+loadDB();
+show("admin");
+}else{
+alert("Wrong admin password");
+}
+}
+
+/* LOAD DB */
+function loadDB(){
+let db=document.getElementById("db");
+db.innerHTML="";
+
+users.forEach(u=>{
+db.innerHTML+=`
+<tr>
+<td>${u.user}</td>
+<td>${u.pass}</td>
+<td>${u.weak}</td>
+<td>${u.strong}</td>
+<td>${u.time}</td>
+</tr>
+`;
+});
+}
+
+/* RESET INPUTS */
+function clearInputs(){
+user.value="";
+pass.value="";
+luser.value="";
+lpass.value="";
+adminPass.value="";
+document.getElementById("fill").style.width="0%";
+}
+
+/* LOGOUT */
+function logout(){
+clearInputs();
+show("register");
+}
+
+/* PAGE SWITCH */
+function show(id){
+document.querySelectorAll(".card").forEach(c=>c.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+</script>
+
+</body>
+</html>
